@@ -19,7 +19,7 @@ const TeamPage = () => {
     const {items, extra: team, isLoading, error, loadMore, retry} = usePaginatedList<MatchType, Team>(fetchPage);
     const nearEndRef = useInfiniteScroll(loadMore);
 
-    // The API answers an unknown slug with an empty team instead of a 404.
+    // An unknown slug comes back as an empty team (see emptyIfNotFound).
     if (team && !team.name) return <NotFound what="team"/>;
 
     return (

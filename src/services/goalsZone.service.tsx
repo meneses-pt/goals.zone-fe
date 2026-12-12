@@ -10,6 +10,14 @@ export const PAGE_SIZE = 50;
 
 type Params = Record<string, string | number>;
 
+/** The API answered 404: the match or team doesn't exist. */
+export class NotFoundError extends Error {
+    constructor() {
+        super("Not found");
+        this.name = "NotFoundError";
+    }
+}
+
 const getJson = async <T, >(path: string, params: Params = {}, signal?: AbortSignal): Promise<T> => {
     const url = new URL(API_URL + path);
     Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
@@ -22,6 +30,7 @@ const getJson = async <T, >(path: string, params: Params = {}, signal?: AbortSig
     signal?.addEventListener("abort", onAbort);
     try {
         const response = await fetch(url, {signal: controller.signal});
+        if (response.status === 404) throw new NotFoundError();
         if (!response.ok) throw new Error(`The server answered ${response.status}`);
         return await response.json() as T;
     } catch (e) {
@@ -42,8 +51,19 @@ const slugPath = (slug: string) => encodeURIComponent(slug);
 export const getMatchesList = async (offset = 0, signal?: AbortSignal): Promise<Match[]> =>
     asList(await getJson<Match[] | null>("/matches/", {limit: PAGE_SIZE, offset}, signal));
 
+// An unknown slug: the API used to answer an empty object, and now answers 404. Both end up as the
+// empty object, which the pages show as "doesn't exist".
+const emptyIfNotFound = async <T, >(request: Promise<T>): Promise<T> => {
+    try {
+        return await request;
+    } catch (e) {
+        if (e instanceof NotFoundError) return {} as T;
+        throw e;
+    }
+};
+
 export const getMatchDetail = (slug: string, signal?: AbortSignal): Promise<Match> =>
-    getJson<Match>(`/matches/${slugPath(slug)}`, {}, signal);
+    emptyIfNotFound(getJson<Match>(`/matches/${slugPath(slug)}`, {}, signal));
 
 export const getMatchesWeekSearch = async (filter: string, signal?: AbortSignal): Promise<Match[]> =>
     asList(await getJson<Match[] | null>("/matches-search-week/", {filter}, signal));
@@ -55,4 +75,4 @@ export const getTeamsSearch = async (filter: string, signal?: AbortSignal): Prom
     asList(await getJson<Team[] | null>("/teams/", {filter}, signal));
 
 export const getTeamDetail = (slug: string, offset = 0, signal?: AbortSignal): Promise<TeamDetail> =>
-    getJson<TeamDetail>(`/teams/${slugPath(slug)}`, {limit: PAGE_SIZE, offset}, signal);
+    emptyIfNotFound(getJson<TeamDetail>(`/teams/${slugPath(slug)}`, {limit: PAGE_SIZE, offset}, signal));
