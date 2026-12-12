@@ -1,6 +1,7 @@
 import {useState} from "react";
 import InfoModal from "./InfoModal";
 import {useTheme} from "./ThemeContext";
+import {telegramChannelUrl} from "./constants";
 import "./Nav.css";
 
 const Nav = () => {
@@ -23,6 +24,16 @@ const Nav = () => {
                      alt=""/>&nbsp;&nbsp;&nbsp;&nbsp;goals.zone
             </a>
             <div className="d-flex align-items-center gap-2">
+                {telegramChannelUrl && (
+                    <a className="btn btn-success small-btn telegram-btn" href={telegramChannelUrl}
+                       target="_blank" rel="noopener noreferrer"
+                       title="Follow on Telegram" aria-label="Follow goals.zone on Telegram">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+                             fill="currentColor" aria-hidden="true">
+                            <path d="M21.4 3.1 2.9 10.2c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.1.9.8.9.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.5-1.4ZM8.6 13.1l9.7-6.1c.5-.3.9-.1.5.2l-8.3 7.5-.3 3.4-1.6-5Z"/>
+                        </svg>
+                    </a>
+                )}
                 <a id="teamsButton" className="btn btn-success small-btn" data-toggle="tooltip"
                    title="Teams" href="/teams">
                     <img src="/images/shield.svg" alt="teams" height="15"/>

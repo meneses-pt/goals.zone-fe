@@ -2,6 +2,9 @@ import {CSSProperties} from "react";
 
 const badgePlaceholder = "/images/badge_placeholder.png";
 
+// Set in .env.production; the nav bar hides the Telegram button while it is empty.
+const telegramChannelUrl: string = (import.meta.env.VITE_TELEGRAM_CHANNEL_URL ?? "").trim();
+
 const getVar = (name: string): string => {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 };
@@ -72,4 +75,4 @@ const noOptionsMessageForSelect = (input: any) => {
     }
 };
 
-export {badgePlaceholder, selectStylesForSelect, themeForSelect, noOptionsMessageForSelect, overrideSpinner};
+export {badgePlaceholder, telegramChannelUrl, selectStylesForSelect, themeForSelect, noOptionsMessageForSelect, overrideSpinner};
