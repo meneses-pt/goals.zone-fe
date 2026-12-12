@@ -1,36 +1,58 @@
-import axios from "axios";
+import type {Match, Team, TeamDetail} from "../types";
 
-export const goalsZoneService = axios.create({
-    baseURL: "https://gogz.meneses.pt/api"
-});
+// Set VITE_API_URL to point the site at another API (staging, a local Go server).
+const API_URL: string = (import.meta.env.VITE_API_URL ?? "").trim() || "https://gogz.meneses.pt/api";
 
-export const getMatchesList = async (offsetParam: number = 0, options: {} = {}) => {
-    const response = await goalsZoneService.get(`/matches/?limit=50&offset=${offsetParam}&format=json`, options);
-    return response.data;
+// A request the API doesn't answer in this long fails, instead of a spinner forever.
+const REQUEST_TIMEOUT_MS = 10000;
+
+export const PAGE_SIZE = 50;
+
+type Params = Record<string, string | number>;
+
+const getJson = async <T, >(path: string, params: Params = {}, signal?: AbortSignal): Promise<T> => {
+    const url = new URL(API_URL + path);
+    Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+
+    // Aborts on the caller's signal (unmount, new page) or on the timeout, whichever comes first.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(new Error("The server took too long to answer")),
+        REQUEST_TIMEOUT_MS);
+    const onAbort = () => controller.abort(signal?.reason);
+    signal?.addEventListener("abort", onAbort);
+    try {
+        const response = await fetch(url, {signal: controller.signal});
+        if (!response.ok) throw new Error(`The server answered ${response.status}`);
+        return await response.json() as T;
+    } catch (e) {
+        // fetch rejects with a generic AbortError: report why it was aborted instead.
+        if (controller.signal.aborted && controller.signal.reason instanceof Error) throw controller.signal.reason;
+        throw e;
+    } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
+    }
 };
 
-export const getMatchDetail = async (slug: string, options: {} = {}) => {
-    const response = await goalsZoneService.get(`/matches/${slug}?format=json`, options);
-    return response.data;
-};
+// Go answers null, or an empty 200 on a database error, where a list was expected.
+const asList = <T, >(data: T[] | null | ""): T[] => (Array.isArray(data) ? data : []);
 
-export const getMatchesWeekSearch = async (filter: string, options: {} = {}) => {
-    const response = await goalsZoneService.get(`/matches-search-week/?filter=${filter}&format=json`, options);
-    return response.data;
-};
+const slugPath = (slug: string) => encodeURIComponent(slug);
 
-export const getTeamsList = async (offsetParam: number = 0, options: {} = {}) => {
-    const response = await goalsZoneService.get(`/teams/?limit=50&offset=${offsetParam}&format=json`, options);
-    return response.data;
-};
+export const getMatchesList = async (offset = 0, signal?: AbortSignal): Promise<Match[]> =>
+    asList(await getJson<Match[] | null>("/matches/", {limit: PAGE_SIZE, offset}, signal));
 
-export const getTeamsSearch = async (filter: string, options: {} = {}) => {
-    const response = await goalsZoneService.get(`/teams/?filter=${filter}&format=json`, options);
-    return response.data;
-};
+export const getMatchDetail = (slug: string, signal?: AbortSignal): Promise<Match> =>
+    getJson<Match>(`/matches/${slugPath(slug)}`, {}, signal);
 
-export const getTeamDetail = async (slug: string, offsetParam: number = 0, options: {} = {}) => {
-    const response =
-        await goalsZoneService.get(`/teams/${slug}?limit=50&offset=${offsetParam}&format=json`, options);
-    return response.data;
-};
+export const getMatchesWeekSearch = async (filter: string, signal?: AbortSignal): Promise<Match[]> =>
+    asList(await getJson<Match[] | null>("/matches-search-week/", {filter}, signal));
+
+export const getTeamsList = async (offset = 0, signal?: AbortSignal): Promise<Team[]> =>
+    asList(await getJson<Team[] | null>("/teams/", {limit: PAGE_SIZE, offset}, signal));
+
+export const getTeamsSearch = async (filter: string, signal?: AbortSignal): Promise<Team[]> =>
+    asList(await getJson<Team[] | null>("/teams/", {filter}, signal));
+
+export const getTeamDetail = (slug: string, offset = 0, signal?: AbortSignal): Promise<TeamDetail> =>
+    getJson<TeamDetail>(`/teams/${slugPath(slug)}`, {limit: PAGE_SIZE, offset}, signal);

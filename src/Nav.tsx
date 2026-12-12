@@ -34,7 +34,7 @@ const Nav = () => {
                         </svg>
                     </a>
                 )}
-                <a id="teamsButton" className="btn btn-success small-btn" data-toggle="tooltip"
+                <a id="teamsButton" className="btn btn-success small-btn"
                    title="Teams" href="/teams">
                     <img src="/images/shield.svg" alt="teams" height="15"/>
                 </a>

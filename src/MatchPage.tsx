@@ -1,19 +1,20 @@
-import React, {useCallback, useEffect, useRef, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {Accordion} from "react-bootstrap";
 import {useLocation, useParams} from "react-router-dom";
 import {PuffLoader} from "react-spinners";
 import {badgePlaceholder, overrideSpinner} from "./constants";
 import ErrorMessage from "./ErrorMessage";
 import "./Match.css";
+import NotFound from "./NotFound";
 import {getMatchDetail} from "./services/goalsZone.service";
-import {convertToDateTimeStr} from "./utils/utils";
-import Video from "./Video";
 import {TelegramPromoLink} from "./TelegramPromo";
+import type {Match} from "./types";
+import {convertToDateTimeStr, safeUrl} from "./utils/utils";
+import Video from "./Video";
 
 const MatchPage = () => {
-    const [match, setMatch] = useState<any>(null);
+    const [match, setMatch] = useState<Match | null>(null);
     const [matchLoaded, setMatchLoaded] = useState(false);
-    const [activeId, setActiveId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [openAllClickCount, setOpenAllClickCount] = useState(0); // 0 = not clicked, 1 = opened once, 2 = warning shown
     const mobileHeaderRef = useRef<HTMLHeadingElement>(null);
@@ -62,8 +63,8 @@ const MatchPage = () => {
     const getFirstMirrorUrls = (): string[] => {
         if (!match || !match.videos) return [];
         const setUrls = new Set<string>();
-        match.videos.forEach((v: any) => {
-            const url = v?.mirrors?.[0]?.url;
+        match.videos.forEach(v => {
+            const url = safeUrl(v.mirrors?.[0]?.url);
             if (url) setUrls.add(url);
         });
         return Array.from(setUrls);
@@ -76,9 +77,7 @@ const MatchPage = () => {
             const proceed = window.confirm(`Open ${urls.length} unique video tabs?`);
             if (!proceed) return;
         }
-        urls.forEach(url => {
-            try { window.open(url, '_blank', 'noopener,noreferrer'); } catch (e) { console.warn('Failed to open', url, e); }
-        });
+        urls.forEach(url => window.open(url, "_blank", "noopener,noreferrer"));
         if (openAllClickCount === 0) {
             setOpenAllClickCount(1);
         } else if (openAllClickCount === 1) {
@@ -87,58 +86,46 @@ const MatchPage = () => {
         // Further clicks (>=2) keep warning; still open tabs each time
     };
 
-    let {slug} = useParams();
-    const search = useLocation().search;
-    const permalinkParam = new URLSearchParams(search).get("v");
+    const slug = useParams().slug ?? "";
+    const permalinkParam = new URLSearchParams(useLocation().search).get("v");
+
+    // The video a shared ?v=<permalink> link points to: opened and scrolled to.
+    const activeIndex = match?.videos?.findIndex(v => v.simple_permalink === permalinkParam) ?? -1;
+    const activeKey = activeIndex >= 0 ? `${activeIndex}` : null;
 
     useEffect(() => {
-        const fetchMatch = async () => {
-            try {
-                let response = await getMatchDetail(slug as string);
-                return {success: true, data: response};
-            } catch (error: any) {
-                return {success: false, data: error.message};
-            }
-        };
-
-        (async () => {
-            setMatchLoaded(false);
-            let res = await fetchMatch();
-            if (res.success) {
-                document.title = `goals.zone • ${res.data.home_team.name} - ${res.data.away_team.name} `;
-                let currentElementId = -1;
-                if(res.data.videos === null) {
-                    res.data.videos = []
-                }
-                res.data.videos.forEach((v: any, i: number) => {
-                    if (v.simple_permalink === permalinkParam) {
-                        currentElementId = i;
-                        setActiveId(`${i}`);
-                    }
-                });
-                setMatch(res.data);
+        const controller = new AbortController();
+        setMatchLoaded(false);
+        setError(null);
+        getMatchDetail(slug, controller.signal)
+            .then(data => {
+                if (data.videos === null) data.videos = [];
+                if (data.slug) document.title = `goals.zone • ${data.home_team.name} - ${data.away_team.name} `;
+                setMatch(data);
                 setMatchLoaded(true);
-                //console.log(currentElementId);
-                if (currentElementId >= 0) {
-                    setTimeout(() => {
-                        let element = document.getElementById(`video${currentElementId}`);
-                        if (element) {
-                            let rect = element.getBoundingClientRect();
-                            window.scrollTo({
-                                top: rect.y - 100,
-                                left: 0,
-                                behavior: "smooth"
-                            });
-                        }
-                    }, 500);
-                }
-            } else {
-                setError(res.data);
-            }
-        })();
-    }, [slug, activeId, permalinkParam]);
+            })
+            .catch(e => {
+                if (controller.signal.aborted) return;
+                setError(e instanceof Error ? e.message : String(e));
+            });
+        return () => controller.abort();
+    }, [slug]);
 
-    const header = (match: any) => (
+    useEffect(() => {
+        if (!matchLoaded || activeIndex < 0) return;
+        const timer = setTimeout(() => {
+            const element = document.getElementById(`video${activeIndex}`);
+            if (element) {
+                window.scrollTo({top: element.getBoundingClientRect().y - 100, left: 0, behavior: "smooth"});
+            }
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [matchLoaded, activeIndex]);
+
+    // The API answers an unknown slug with an empty match instead of a 404.
+    if (matchLoaded && match && !match.slug) return <NotFound what="match"/>;
+
+    const header = (match: Match) => (
         <>
             <div className="mobile">
                 <h3 className="small-header mobile" ref={mobileHeaderRef}>
@@ -197,8 +184,8 @@ const MatchPage = () => {
                 <div className="container">
                     {matchLoaded ? (
                         <>
-                            {header(match)}
-                            <div id="responsive-1" className="adplus-responsive" />
+                            {match && header(match)}
+                            <div className="list-top-spacing"/>
                             {match && match.videos && match.videos.length > 0 ? (
                                 <>
                                     <div className="mb-2">
@@ -213,11 +200,8 @@ const MatchPage = () => {
                                             <div className="open-all-warning">If videos did not open, your browser's pop-up blocker likely prevented them. Enable pop-ups for this site and try refreshing.</div>
                                         )}
                                     </div>
-                                    <Accordion defaultActiveKey={activeId} flush className="fade-in">
-                                        {match.videos.map((v: any, i: number) => {
-                                            v.index = i;
-                                            return <Video id={`video${i}`} key={`video${i}`} video={v}/>;
-                                        })}
+                                    <Accordion defaultActiveKey={activeKey} flush className="fade-in">
+                                        {match.videos.map((v, i) => <Video key={`video${i}`} video={v} index={i}/>)}
                                     </Accordion>
                                     <TelegramPromoLink/>
                                 </>
@@ -226,7 +210,7 @@ const MatchPage = () => {
                             )}
                         </>
                     ) : (
-                        error !== null ? <ErrorMessage message={error} /> : <PuffLoader cssOverride={overrideSpinner} color="#00bc8c" />
+                        error !== null ? <ErrorMessage message={error} onRetry={() => window.location.reload()}/> : <PuffLoader cssOverride={overrideSpinner} color="#00bc8c" />
                     )}
                 </div>
             </div>

@@ -3,6 +3,9 @@ on:
   push:
     branches: [master]
 
+permissions:
+  contents: read
+
 # One deploy at a time: two builds in the same directory on the server would collide.
 concurrency:
   group: deploy-production

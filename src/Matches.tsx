@@ -1,67 +1,45 @@
-import {useCallback, useRef, useState} from "react";
-import useMatches from "./hooks/useMatches";
-import Match from "./Match";
-import {convertToDateStr} from "./utils/utils";
 import {PuffLoader} from "react-spinners";
+import {overrideSpinner} from "./constants";
 import ErrorMessage from "./ErrorMessage";
+import usePaginatedList, {useInfiniteScroll} from "./hooks/usePaginatedList";
+import Match from "./Match";
+import {getMatchesList} from "./services/goalsZone.service";
+import type {Match as MatchType} from "./types";
+import {convertToDateStr} from "./utils/utils";
 import WeekSearch from "./WeekSearch";
-import { overrideSpinner } from "./constants";
+
+const fetchMatchesPage = async (offset: number, signal: AbortSignal) => ({items: await getMatchesList(offset, signal)});
 
 const Matches = () => {
-    const [offset, setOffset] = useState(0);
-    const {
-        isLoading,
-        isError,
-        error,
-        results,
-        hasNextPage
-    } = useMatches(offset);
+    const {items, isLoading, error, loadMore, retry} = usePaginatedList<MatchType>(fetchMatchesPage);
+    const nearEndRef = useInfiniteScroll(loadMore);
 
-    const intObserver = useRef<any>(null);
-    const lastMatchRef = useCallback<any>((match: any) => {
-        if (isLoading) return;
-
-        if (intObserver.current) intObserver.current.disconnect();
-
-        intObserver.current = new IntersectionObserver(posts => {
-            if (posts[0].isIntersecting && hasNextPage) {
-                setOffset(prev => prev + 50);
-            }
-        });
-
-        if (match) intObserver.current.observe(match);
-    }, [isLoading, hasNextPage]);
-
-    if (isError) return <ErrorMessage message={error.message} />;
-    let lastMatchDate: string | null = null;
-    const content = results.map((match, i) => {
-        let currentMatchDate = convertToDateStr(match.datetime);
-        match.showDateSeparator = lastMatchDate === null || lastMatchDate !== currentMatchDate;
-        let nextDate = i + 1 < results.length ? convertToDateStr(results[i + 1].datetime) : null;
-        match.isLastOfDay = nextDate === null || nextDate !== currentMatchDate;
-        lastMatchDate = currentMatchDate;
-        if (results.length === i + 10) { // 10 records before the end
-            return <Match ref={lastMatchRef} key={match.id} match={match}/>;
-        }
-        return <Match key={match.id} match={match}/>;
-    });
+    const days = items.map(match => convertToDateStr(match.datetime));
+    const content = items.map((match, i) => (
+        <Match
+            // 10 records before the end
+            ref={items.length === i + 10 ? nearEndRef : undefined}
+            key={match.slug ?? i}
+            match={match}
+            showDateSeparator={i === 0 || days[i - 1] !== days[i]}
+            isLastOfDay={i === items.length - 1 || days[i + 1] !== days[i]}
+        />
+    ));
 
     return (
-        <>
-            <div className="container-fluid">
-                <div className="col-12 col-md-9 col-xl-8 py-md-3 mx-auto bd-content bottom-margin top-padding">
-                    <div className="container">
-                        <div id="responsive-1" className="adplus-responsive">
-                        </div>
-                        <ul className="list-group infinite-container fade-in">
-                            <WeekSearch />
-                            {content}
-                        </ul>
-                        {isLoading && <PuffLoader cssOverride={overrideSpinner} color="#00bc8c"/>}
+        <div className="container-fluid">
+            <div className="col-12 col-md-9 col-xl-8 py-md-3 mx-auto bd-content bottom-margin top-padding">
+                <div className="container">
+                    <div className="list-top-spacing"/>
+                    <div className="list-group infinite-container fade-in">
+                        <WeekSearch/>
+                        {content}
                     </div>
+                    {isLoading && <PuffLoader cssOverride={overrideSpinner} color="#00bc8c"/>}
+                    {error && <ErrorMessage message={error} onRetry={retry}/>}
                 </div>
             </div>
-        </>
+        </div>
     );
 };
 export default Matches;
