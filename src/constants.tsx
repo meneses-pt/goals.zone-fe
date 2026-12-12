@@ -1,4 +1,5 @@
 import {CSSProperties} from "react";
+import type {StylesConfig, Theme} from "react-select";
 
 const badgePlaceholder = "/images/badge_placeholder.png";
 
@@ -13,58 +14,57 @@ const telegramPromoActive = (): boolean => {
     return new Date() <= new Date(`${telegramPromoUntil}T23:59:59`);
 };
 
-const getVar = (name: string): string => {
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-};
+// The select follows the theme through CSS variables, so it needs no re-mount when the theme changes.
+const cssVar = (name: string, fallback: string): string => `var(${name}, ${fallback})`;
 
-const selectStylesForSelect = {
-    menu: (base: any) => ({
+const selectStylesForSelect: StylesConfig<any, false> = {
+    menu: (base) => ({
         ...base,
         zIndex: 100,
-        backgroundColor: getVar("--gz-bg-elevated") || "#222530",
-        border: `2px solid ${getVar("--gz-accent") || "#00bc8c"}`,
-        boxShadow: `0 12px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px ${getVar("--gz-accent-subtle") || "rgba(0, 188, 140, 0.15)"}`,
-        borderRadius: getVar("--gz-radius-md") || "0.75rem",
+        backgroundColor: cssVar("--gz-bg-elevated", "#222530"),
+        border: `2px solid ${cssVar("--gz-accent", "#00bc8c")}`,
+        boxShadow: `0 12px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px ${cssVar("--gz-accent-subtle", "rgba(0, 188, 140, 0.15)")}`,
+        borderRadius: cssVar("--gz-radius-md", "0.75rem"),
         marginTop: "8px",
         marginBottom: "8px",
     }),
-    menuList: (base: any) => ({
+    menuList: (base) => ({
         ...base,
         padding: "6px",
     }),
-    option: (base: any) => ({
+    option: (base) => ({
         ...base,
         backgroundColor: "transparent",
-        borderRadius: getVar("--gz-radius-sm") || "0.5rem",
+        borderRadius: cssVar("--gz-radius-sm", "0.5rem"),
     }),
-    control: (base: any) => ({
+    control: (base) => ({
         ...base,
-        backgroundColor: getVar("--gz-bg-surface") || "#1a1d26",
-        borderColor: getVar("--gz-border") || "#2a2d3a",
+        backgroundColor: cssVar("--gz-bg-surface", "#1a1d26"),
+        borderColor: cssVar("--gz-border", "#2a2d3a"),
     }),
 };
 
-const themeForSelect = (theme: any) => ({
+const themeForSelect = (theme: Theme): Theme => ({
     ...theme,
     colors: {
         ...theme.colors,
-        neutral0: getVar("--gz-bg-surface") || "#1a1d26",
-        neutral5: getVar("--gz-bg-elevated") || "#222530",
-        neutral10: getVar("--gz-bg-surface-hover") || "#242833",
-        neutral20: getVar("--gz-border") || "#2a2d3a",
-        neutral30: getVar("--gz-border-light") || "#353849",
-        neutral40: getVar("--gz-text-muted") || "#6b6f82",
-        neutral50: getVar("--gz-text-secondary") || "#8b8fa3",
-        neutral60: getVar("--gz-text-secondary") || "#8b8fa3",
-        neutral70: getVar("--gz-text-secondary") || "#8b8fa3",
-        neutral80: getVar("--gz-text-primary") || "#e8e8ed",
-        neutral90: getVar("--gz-text-primary") || "#e8e8ed",
-        primary: getVar("--gz-text-primary") || "#e8e8ed",
-        primary75: getVar("--gz-text-secondary") || "#8b8fa3",
-        primary50: getVar("--gz-text-muted") || "#6b6f82",
-        primary25: getVar("--gz-bg-surface") || "#1a1d26",
-        danger: getVar("--gz-accent") || "#00bc8c",
-        dangerLight: getVar("--gz-accent-hover") || "#00d9a0",
+        neutral0: cssVar("--gz-bg-surface", "#1a1d26"),
+        neutral5: cssVar("--gz-bg-elevated", "#222530"),
+        neutral10: cssVar("--gz-bg-surface-hover", "#242833"),
+        neutral20: cssVar("--gz-border", "#2a2d3a"),
+        neutral30: cssVar("--gz-border-light", "#353849"),
+        neutral40: cssVar("--gz-text-muted", "#6b6f82"),
+        neutral50: cssVar("--gz-text-secondary", "#8b8fa3"),
+        neutral60: cssVar("--gz-text-secondary", "#8b8fa3"),
+        neutral70: cssVar("--gz-text-secondary", "#8b8fa3"),
+        neutral80: cssVar("--gz-text-primary", "#e8e8ed"),
+        neutral90: cssVar("--gz-text-primary", "#e8e8ed"),
+        primary: cssVar("--gz-text-primary", "#e8e8ed"),
+        primary75: cssVar("--gz-text-secondary", "#8b8fa3"),
+        primary50: cssVar("--gz-text-muted", "#6b6f82"),
+        primary25: cssVar("--gz-bg-surface", "#1a1d26"),
+        danger: cssVar("--gz-accent", "#00bc8c"),
+        dangerLight: cssVar("--gz-accent-hover", "#00d9a0"),
     }
 });
 
@@ -73,7 +73,7 @@ const overrideSpinner: CSSProperties = {
     margin: "40px auto",
 };
 
-const noOptionsMessageForSelect = (input: any) => {
+const noOptionsMessageForSelect = (input: {inputValue: string}) => {
     if (input.inputValue.length === 0) {
         return "Type to search";
     } else if (input.inputValue.length < 3) {

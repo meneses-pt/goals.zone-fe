@@ -1,6 +1,7 @@
-import React, {forwardRef, useEffect, useRef} from "react";
+import {forwardRef, useEffect, useRef} from "react";
 import {badgePlaceholder} from "./constants";
 import "./Match.css";
+import type {Match as MatchType} from "./types";
 import {
     convertToDateStr,
     convertToLocalDayLongStr,
@@ -8,7 +9,17 @@ import {
     convertToLocalHourStr
 } from "./utils/utils";
 
-const Match = forwardRef<any, any>(({match, showDate, withYear = false}, ref) => {
+interface Props {
+    match: MatchType;
+    showDate?: boolean;
+    withYear?: boolean;
+    showDateSeparator?: boolean;
+    isLastOfDay?: boolean;
+}
+
+const Match = forwardRef<HTMLDivElement, Props>(({
+    match, showDate = false, withYear = false, showDateSeparator = false, isLastOfDay = false,
+}, ref) => {
     const homeNameRef = useRef<HTMLElement>(null);
     const awayNameRef = useRef<HTMLElement>(null);
     const resultRef = useRef<HTMLDivElement>(null);
@@ -44,7 +55,7 @@ const Match = forwardRef<any, any>(({match, showDate, withYear = false}, ref) =>
     const matchBody = (
         <>
             {
-                match.showDateSeparator &&
+                showDateSeparator &&
                 <div className="date-separator">
                     <div className="mobile">
                         <h2 className="small-header mobile">{convertToLocalDayShortStr(match.datetime)}</h2>
@@ -55,7 +66,7 @@ const Match = forwardRef<any, any>(({match, showDate, withYear = false}, ref) =>
                 </div>
             }
             <div className="mobile">
-                <a className={`list-group-item list-group-item-action list-group-flex${match.showDateSeparator ? " match-first" : ""}${match.isLastOfDay ? " match-last" : ""}`} href={`/${match.slug}`}>
+                <a className={`list-group-item list-group-item-action list-group-flex${showDateSeparator ? " match-first" : ""}${isLastOfDay ? " match-last" : ""}`} href={`/${match.slug}`}>
                     <div className="list-hour-mobile">
                         {showDate && <>
                             <span className="no-wrap">{convertToDateStr(match.datetime, withYear)}</span><br/>
@@ -91,7 +102,7 @@ const Match = forwardRef<any, any>(({match, showDate, withYear = false}, ref) =>
                 </a>
             </div>
             <div className="desktop">
-                <a className={`list-group-item list-group-item-action list-match-row${match.showDateSeparator ? " match-first" : ""}${match.isLastOfDay ? " match-last" : ""}`} href={`/${match.slug}`}>
+                <a className={`list-group-item list-group-item-action list-match-row${showDateSeparator ? " match-first" : ""}${isLastOfDay ? " match-last" : ""}`} href={`/${match.slug}`}>
                     <div className={`list-hour-desktop ${showDate ? "show-date" : ""}`}>
                         {showDate && <>
                             <span className="no-wrap">{convertToDateStr(match.datetime, withYear)}</span><br/>
@@ -130,9 +141,7 @@ const Match = forwardRef<any, any>(({match, showDate, withYear = false}, ref) =>
         </>
     );
 
-    return ref ?
-        <div className="infinite-item" ref={ref}>{matchBody}</div> :
-        <div className="infinite-item">{matchBody}</div>;
+    return <div className="infinite-item" ref={ref}>{matchBody}</div>;
 });
 
 export default Match;

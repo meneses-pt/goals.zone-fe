@@ -888,7 +888,7 @@ a.list-group-item.list-group-item-action {
     color: var(--gz-text-primary);
 }
 
-/* ===== ADS ===== */
-.adplus-responsive {
+/* Space above lists, where an ad slot used to be. */
+.list-top-spacing {
     margin-bottom: 20px;
 }

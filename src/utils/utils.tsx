@@ -1,29 +1,61 @@
-import moment from "moment";
+// Dates in the visitor's time zone, in the same English formats moment used to give us.
 
-const convertToLocalHourStr = (dateStr: string) => {
-    const localDate = new Date(dateStr);
-    return (moment(localDate)).format("HH:mm");
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+    "November", "December"];
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+// The API sends null for a match without a date; show nothing rather than 1 January 1970.
+const parse = (dateStr: string | null): Date | null => {
+    if (!dateStr) return null;
+    const date = new Date(dateStr);
+    return isNaN(date.getTime()) ? null : date;
 };
 
-const convertToLocalDayShortStr = (dateStr: string) => {
-    const localDate = new Date(dateStr);
-    return (moment(localDate)).format("ddd, DD MMMM");
+const hourMinute = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+// "21:05"
+const convertToLocalHourStr = (dateStr: string | null) => {
+    const d = parse(dateStr);
+    return d ? hourMinute(d) : "";
 };
 
-const convertToLocalDayLongStr = (dateStr: string) => {
-    const localDate = new Date(dateStr);
-    return (moment(localDate)).format("dddd, DD MMMM YYYY");
+// "Sat, 12 December"
+const convertToLocalDayShortStr = (dateStr: string | null) => {
+    const d = parse(dateStr);
+    return d ? `${DAYS[d.getDay()].slice(0, 3)}, ${pad(d.getDate())} ${MONTHS[d.getMonth()]}` : "";
 };
 
-const convertToDateStr = (dateStr: string, withYear: boolean = false) => {
-    const format = withYear ? "DD-MM-YY" : "DD-MM";
-    const localDate = new Date(dateStr);
-    return (moment(localDate)).format(format);
+// "Saturday, 12 December 2026"
+const convertToLocalDayLongStr = (dateStr: string | null) => {
+    const d = parse(dateStr);
+    return d ? `${DAYS[d.getDay()]}, ${pad(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` : "";
 };
 
-const convertToDateTimeStr = (dateStr: string) => {
-    const localDate = new Date(dateStr);
-    return (moment(localDate)).format("DD-MMM-YYYY HH:mm");
+// "12-12", or "12-12-26" with the year
+const convertToDateStr = (dateStr: string | null, withYear: boolean = false) => {
+    const d = parse(dateStr);
+    if (!d) return "";
+    const dayMonth = `${pad(d.getDate())}-${pad(d.getMonth() + 1)}`;
+    return withYear ? `${dayMonth}-${pad(d.getFullYear() % 100)}` : dayMonth;
+};
+
+// "12-Dec-2026 21:05"
+const convertToDateTimeStr = (dateStr: string | null) => {
+    const d = parse(dateStr);
+    return d ? `${pad(d.getDate())}-${MONTHS[d.getMonth()].slice(0, 3)}-${d.getFullYear()} ${hourMinute(d)}` : "";
+};
+
+// Only web links are opened or linked to; anything else (javascript:, data:) is dropped.
+const safeUrl = (url: string | null | undefined): string | null => {
+    if (!url) return null;
+    try {
+        const parsed = new URL(url, window.location.href);
+        return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+    } catch {
+        return null;
+    }
 };
 
 export {
@@ -31,5 +63,6 @@ export {
     convertToLocalDayShortStr,
     convertToLocalDayLongStr,
     convertToDateStr,
-    convertToDateTimeStr
+    convertToDateTimeStr,
+    safeUrl,
 };
