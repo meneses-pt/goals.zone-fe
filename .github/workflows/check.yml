@@ -1,0 +1,25 @@
+name: Check
+
+# Type check and production build on every pull request. Nothing else: no tests, no lint
+# (the ESLint setup still comes from CRA and is due to be replaced).
+on:
+  pull_request:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: tsc and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+        cache: npm
+    - run: npm ci --no-audit --no-fund
+    - run: npx tsc --noEmit
+    - run: npm run build

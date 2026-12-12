@@ -2,10 +2,17 @@ name: Deployment to Production
 on:
   push:
     branches: [master]
+
+# One deploy at a time: two builds in the same directory on the server would collide.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Deployment Process
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: Hetzner
     steps:
     - name: Deploy
