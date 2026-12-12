@@ -8,6 +8,7 @@ import "./Match.css";
 import {getMatchDetail} from "./services/goalsZone.service";
 import {convertToDateTimeStr} from "./utils/utils";
 import Video from "./Video";
+import {TelegramPromoLink} from "./TelegramPromo";
 
 const MatchPage = () => {
     const [match, setMatch] = useState<any>(null);
@@ -218,6 +219,7 @@ const MatchPage = () => {
                                             return <Video id={`video${i}`} key={`video${i}`} video={v}/>;
                                         })}
                                     </Accordion>
+                                    <TelegramPromoLink/>
                                 </>
                             ) : (
                                 noVideos

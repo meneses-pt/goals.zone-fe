@@ -1,0 +1,61 @@
+.telegram-promo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 8px 44px 8px 16px;
+    position: relative;
+    background-color: var(--gz-accent);
+    color: #fff;
+    font-weight: 500;
+    font-size: 0.95rem;
+    text-align: center;
+}
+
+.telegram-promo-join {
+    flex-shrink: 0;
+    padding: 3px 14px;
+    border-radius: 999px;
+    background-color: #fff;
+    color: #007a5a;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.telegram-promo-join:hover {
+    background-color: #e8fff8;
+    color: #006048;
+}
+
+.telegram-promo-close {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 1rem;
+    line-height: 1;
+    opacity: 0.85;
+}
+
+.telegram-promo-close:hover {
+    opacity: 1;
+}
+
+.telegram-promo-link {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 420px) {
+    .telegram-promo {
+        gap: 8px;
+        font-size: 0.85rem;
+        padding-left: 12px;
+    }
+}
