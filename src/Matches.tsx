@@ -17,7 +17,7 @@ const Matches = () => {
         hasNextPage
     } = useMatches(offset);
 
-    const intObserver = useRef<any>();
+    const intObserver = useRef<any>(null);
     const lastMatchRef = useCallback<any>((match: any) => {
         if (isLoading) return;
 

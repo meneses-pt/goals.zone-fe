@@ -2,6 +2,9 @@
   "name": "goals.zone-fe",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.19"
+  },
   "homepage": "https://gzreact.meneses.pt",
   "dependencies": {
     "@babel/plugin-proposal-private-property-in-object": "^7.21.11",

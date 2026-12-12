@@ -16,7 +16,7 @@ const Teams = () => {
         hasNextPage
     } = useTeams(offset);
 
-    const intObserver = useRef<any>();
+    const intObserver = useRef<any>(null);
     const lastTeamRef = useCallback<any>((team: any) => {
         if (isLoading) return;
 
