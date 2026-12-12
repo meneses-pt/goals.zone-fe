@@ -5,6 +5,14 @@ const badgePlaceholder = "/images/badge_placeholder.png";
 // Set in .env.production; the nav bar hides the Telegram button while it is empty.
 const telegramChannelUrl: string = (import.meta.env.VITE_TELEGRAM_CHANNEL_URL ?? "").trim();
 
+// Temporary promotion of the channel (banner + match page link), shown through this day, inclusive.
+const telegramPromoUntil: string = (import.meta.env.VITE_TELEGRAM_PROMO_UNTIL ?? "").trim();
+
+const telegramPromoActive = (): boolean => {
+    if (!telegramChannelUrl || !/^\d{4}-\d{2}-\d{2}$/.test(telegramPromoUntil)) return false;
+    return new Date() <= new Date(`${telegramPromoUntil}T23:59:59`);
+};
+
 const getVar = (name: string): string => {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 };
@@ -75,4 +83,4 @@ const noOptionsMessageForSelect = (input: any) => {
     }
 };
 
-export {badgePlaceholder, telegramChannelUrl, selectStylesForSelect, themeForSelect, noOptionsMessageForSelect, overrideSpinner};
+export {badgePlaceholder, telegramChannelUrl, telegramPromoActive, selectStylesForSelect, themeForSelect, noOptionsMessageForSelect, overrideSpinner};
