@@ -122,7 +122,7 @@ const MatchPage = () => {
         return () => clearTimeout(timer);
     }, [matchLoaded, activeIndex]);
 
-    // The API answers an unknown slug with an empty match instead of a 404.
+    // An unknown slug comes back as an empty match (see emptyIfNotFound).
     if (matchLoaded && match && !match.slug) return <NotFound what="match"/>;
 
     const header = (match: Match) => (
