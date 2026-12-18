@@ -1,20 +1,38 @@
-# Version updates, grouped so they arrive as one PR per ecosystem. Security updates (enabled in
-# the repo settings) still open their own PRs. Every PR runs the Check workflow before merging.
+# Few PRs, few emails (policy since 2026-12-18, the same in every meneses-pt repo):
+# - version updates once a month for npm and once a quarter for GitHub Actions, each ecosystem
+#   in a single grouped PR, and never more than one open at a time per ecosystem;
+# - major versions are ignored here and planned by hand;
+# - security updates (enabled in the repo settings) are grouped too, one PR per ecosystem.
+#   They ignore the schedule and `ignore: update-types`, which only filter version updates.
+# Every PR runs the Check workflow (type check and build) before merging.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 2
+      interval: monthly
+    open-pull-requests-limit: 1
     groups:
       npm:
         patterns: ["*"]
         update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
+      interval: quarterly
+    open-pull-requests-limit: 1
     groups:
       actions:
         patterns: ["*"]
+      actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
