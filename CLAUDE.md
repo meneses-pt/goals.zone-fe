@@ -24,5 +24,14 @@ one, update the SHA and the comment together.
 - Security updates are grouped as well (`applies-to: security-updates`, one PR per ecosystem).
   They don't wait for the schedule and `ignore: update-types` does not filter them.
 
+Patch-only PRs merge themselves (`.github/workflows/dependabot-automerge.yml`, since 2026-12-18):
+when Check (type check and build; this repo has no tests) finishes green on a Dependabot PR, the workflow checks that every update in it is
+`version-update:semver-patch` (from the commit's `updated-dependencies` trailer), that every commit
+is Dependabot's, that every check on the head commit passed, and that it is not inside a busy
+window; then it squash-merges and starts `deploy.yml` with `workflow_dispatch`, because a merge made
+with the Actions token does not trigger `push`. Minors, majors, security fixes that need one, a PR
+someone pushed to, or a red check are left for a person. Updates run at 10:00 Lisbon time, away
+from the busy windows.
+
 Merging a Dependabot PR is a deploy (it lands on `master`). Keep the groups and the limit when
 editing this file; don't add per-dependency PRs back.

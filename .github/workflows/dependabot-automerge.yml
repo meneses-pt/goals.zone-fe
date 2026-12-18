@@ -1,0 +1,84 @@
+name: Dependabot auto-merge
+
+# Merges a Dependabot PR on its own when every update in it is a patch release and every check
+# on its last commit passed, then starts the deploy. Anything else (a minor or major, a security
+# fix that needs one, a commit by a person, a red or pending check) is left for a person.
+#
+# Why workflow_run and not GitHub's native auto-merge: a merge made with the Actions token does
+# not trigger `push` workflows, so the deploy would never run. This workflow merges itself and
+# then starts deploy.yml with workflow_dispatch, which that token is allowed to do.
+# It runs in the base repo's context and never checks out the PR's code.
+on:
+  workflow_run:
+    workflows: [Check]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+# One run per PR at a time, so a second run sees it already merged.
+concurrency:
+  group: dependabot-automerge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Merge if patch-only and green, then deploy
+        run: |
+          set -euo pipefail
+          if [ -z "$PR" ]; then echo "No pull request on this run."; exit 0; fi
+
+          pr=$(gh api "repos/$REPO/pulls/$PR")
+          if [ "$(jq -r .user.login <<<"$pr")" != "dependabot[bot]" ] \
+            || [ "$(jq -r .state <<<"$pr")" != "open" ] \
+            || [ "$(jq -r .base.ref <<<"$pr")" != "$DEFAULT_BRANCH" ] \
+            || [ "$(jq -r .head.sha <<<"$pr")" != "$HEAD_SHA" ]; then
+            echo "PR #$PR is not an open Dependabot PR at $HEAD_SHA: nothing to do."; exit 0
+          fi
+
+          commits=$(gh api "repos/$REPO/pulls/$PR/commits?per_page=100")
+          if [ "$(jq -r '[.[].author.login] | unique | join(",")' <<<"$commits")" != "dependabot[bot]" ]; then
+            echo "PR #$PR has commits by someone else: left for a person."; exit 0
+          fi
+          types=$(jq -r '.[].commit.message' <<<"$commits" \
+            | { grep -oE 'update-type: version-update:semver-[a-z]+' || true; } | sort -u | tr '\n' ' ')
+          if [ "$types" != "update-type: version-update:semver-patch " ]; then
+            echo "PR #$PR is not patch-only (${types:-no update-type found}): left for a person."; exit 0
+          fi
+
+          checks=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" \
+            --jq '.check_runs[] | "\(.status) \(.conclusion) \(.name)"')
+          echo "$checks"
+          if [ -z "$checks" ]; then echo "No checks on $HEAD_SHA: left for a person."; exit 0; fi
+          if grep -qv '^completed ' <<<"$checks"; then
+            echo "Checks still running: the next one to finish runs this again."; exit 0
+          fi
+          if grep -qvE '^completed (success|skipped|neutral) ' <<<"$checks"; then
+            echo "A check failed: left for a person."; exit 0
+          fi
+
+          # The server's busy windows (UTC): no deploys there. Left for a person (or the next run).
+          now=$(date -u +%H%M)
+          if { [ "$now" -ge 0325 ] && [ "$now" -le 0340 ]; } || { [ "$now" -ge 0355 ] && [ "$now" -le 0405 ]; } \
+            || { [ "$now" -ge 0540 ] && [ "$now" -le 0550 ]; } || { [ "$now" -ge 0620 ] && [ "$now" -le 0655 ]; }; then
+            echo "Inside a busy window of the server ($now UTC): not merging now."; exit 0
+          fi
+
+          gh pr merge "$PR" -R "$REPO" --squash --match-head-commit "$HEAD_SHA"
+          gh workflow run deploy.yml -R "$REPO" --ref "$DEFAULT_BRANCH"
+          echo "Merged #$PR and started the deploy."

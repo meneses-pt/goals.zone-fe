@@ -2,6 +2,8 @@ name: Deployment to Production
 on:
   push:
     branches: [master]
+  # Started by dependabot-automerge.yml after it merges (its merge does not trigger `push`).
+  workflow_dispatch:
 
 permissions:
   contents: read
