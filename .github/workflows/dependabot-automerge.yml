@@ -17,6 +17,7 @@ permissions:
   contents: write
   pull-requests: write
   actions: write
+  checks: read
 
 # One run per PR at a time, so a second run sees it already merged.
 concurrency:
