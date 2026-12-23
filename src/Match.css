@@ -65,6 +65,11 @@
     margin-bottom: 6px;
 }
 
+/* As in the home page's headers: the competition stands out from its country. */
+.match-competition b {
+    color: var(--gz-text-primary);
+}
+
 .open-all-btn {
     background: var(--gz-bg-surface);
     border: 1px solid var(--gz-border);
