@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from "react";
 import {useLocation, useParams} from "react-router-dom";
 import {PuffLoader} from "react-spinners";
+import CompetitionMark from "./CompetitionMark";
 import {badgePlaceholder, overrideSpinner} from "./constants";
 import ErrorMessage from "./ErrorMessage";
 import "./Match.css";
@@ -8,7 +9,6 @@ import NotFound from "./NotFound";
 import {getMatchDetail} from "./services/goalsZone.service";
 import {TelegramPromoLink} from "./TelegramPromo";
 import type {Match} from "./types";
-import {flagFor} from "./utils/competition";
 import {sortByMinute} from "./utils/goals";
 import {convertToDateTimeStr, safeUrl} from "./utils/utils";
 import Video from "./Video";
@@ -130,7 +130,8 @@ const MatchPage = () => {
         <>
             {match.competition && (
                 <p className="match-competition">
-                    {flagFor(match.competition.country)} {match.competition.name}
+                    <CompetitionMark competition={match.competition}/>
+                    {match.competition.name}
                 </p>
             )}
             <div className="mobile">

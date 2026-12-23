@@ -1,11 +1,11 @@
 import {PuffLoader} from "react-spinners";
+import CompetitionMark from "./CompetitionMark";
 import {overrideSpinner} from "./constants";
 import ErrorMessage from "./ErrorMessage";
 import usePaginatedList, {useInfiniteScroll} from "./hooks/usePaginatedList";
 import Match from "./Match";
 import {getMatchesList} from "./services/goalsZone.service";
 import type {Match as MatchType} from "./types";
-import {flagFor} from "./utils/competition";
 import {groupByDayAndCompetition} from "./utils/groupMatches";
 import {convertToLocalDayLongStr, convertToLocalDayShortStr} from "./utils/utils";
 import WeekSearch from "./WeekSearch";
@@ -28,7 +28,7 @@ const Matches = () => {
                 <div className="competition-card" key={key}>
                     <div className="competition-header">
                         {competition ? <>
-                            <span aria-hidden="true">{flagFor(competition.country)}</span>
+                            <CompetitionMark competition={competition}/>
                             <b>{competition.name}</b>
                             <span className="light-text">{competition.country}</span>
                         </> : <b>Other matches</b>}
