@@ -35,3 +35,15 @@ export const groupByDayAndCompetition = (matches: Match[]): Day[] => {
         key, datetime: day.datetime, competitions: Array.from(day.competitions.values()),
     }));
 };
+
+/** The same list by the visitor's day alone, keeping the API's order (newest first). */
+export const groupByDay = (matches: Match[]) => {
+    const days = new Map<string, {datetime: string | null; matches: Match[]}>();
+    matches.forEach(match => {
+        const dayKey = convertToDateStr(match.datetime, true);
+        let day = days.get(dayKey);
+        if (!day) days.set(dayKey, day = {datetime: match.datetime, matches: []});
+        day.matches.push(match);
+    });
+    return Array.from(days, ([key, day]) => ({key, ...day}));
+};
