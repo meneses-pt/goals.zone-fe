@@ -1,46 +1,86 @@
-import React from "react";
-import {Accordion} from "react-bootstrap";
-import Mirror from "./Mirror";
-import type {Video as VideoType} from "./types";
+import {useState} from "react";
+import type {MouseEvent} from "react";
+import {badgePlaceholder} from "./constants";
+import type {Match, Video as VideoType} from "./types";
+import {fullGoal} from "./utils/goals";
 import {safeUrl} from "./utils/utils";
 import "./Video.css";
 
-const Video = ({video, index}: {video: VideoType, index: number}) => {
-    const mirrors = video.mirrors ?? [];
+// Outline only, so it stays quiet next to the score.
+const RedditIcon = () => (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <ellipse cx="12" cy="14.5" rx="8" ry="5.8"/>
+        <circle cx="4.4" cy="12" r="1.9"/>
+        <circle cx="19.6" cy="12" r="1.9"/>
+        <path d="M12 8.7l1.3-5 4 .9"/>
+        <circle cx="18.8" cy="4.9" r="1.5"/>
+        <path d="M9.3 17c1.6 1.1 3.8 1.1 5.4 0"/>
+        <path d="M9 13.4h.01M15 13.4h.01" strokeWidth="2.6"/>
+    </svg>
+);
 
-    const handleHeaderClick = (event: React.MouseEvent) => {
-        // Auto-open if exactly 1 mirror
-        if (mirrors.length === 1) {
-            event.preventDefault();
-            const url = safeUrl(mirrors[0].url);
-            if (url) window.open(url, "_blank", "noopener,noreferrer");
-        }
+interface Props {
+    video: VideoType;
+    match: Match;
+    index: number;
+    active: boolean; // the video a shared link points to
+}
+
+const Video = ({video, match, index, active}: Props) => {
+    const links = (video.mirrors ?? []).flatMap(m => {
+        const url = safeUrl(m.url);
+        return url ? [{url, title: m.title ?? "Mirror"}] : [];
+    });
+    const [showLinks, setShowLinks] = useState(active);
+    const goal = fullGoal(video, match);
+    const team = goal?.side === "away" ? match.away_team : match.home_team;
+
+    const openFirst = () => {
+        if (links[0]) window.open(links[0].url, "_blank", "noopener,noreferrer");
     };
+    const stop = (e: MouseEvent) => e.stopPropagation();
 
     return (
-        <Accordion.Item eventKey={`${index}`} className="video">
-            <Accordion.Header
-                data-permalink={video.simple_permalink}
-                onClick={handleHeaderClick}
-            >
-                <div id={`video${index}`} className="list-group-item no-padding list-group-item-action">
-                    <span className="btn btn-link list-group-item-left-link">
-                        {video.title}
+        <div id={`video${index}`} className={`video${active ? " video-active" : ""}`}
+             data-permalink={video.simple_permalink}>
+            <div className={`video-row${goal ? " video-goal" : ""}`} onClick={openFirst}>
+                <button type="button" className="video-play" aria-label={`Play ${video.title}`}
+                        title={video.title}>▶</button>
+                <span className="video-minute">{video.minute ? `${video.minute}'` : ""}</span>
+                {goal ? <>
+                    <img src={team.logo_file ?? badgePlaceholder} alt="" className="video-crest"/>
+                    <span className="video-who">
+                        <b>{goal.scorer}</b>
+                        <span>{team.name}{goal.note && ` · ${goal.note}`}</span>
                     </span>
-                    <a href={safeUrl(video.reddit_link) ?? undefined} className="list-group-small-link"
-                       onClick={evt => evt.stopPropagation()}>
-                        <img alt="reddit" src="/images/reddit_logo.png" className="list-group-img"/>
+                    <span className="video-score">
+                        <span className={goal.side === "home" ? "scored" : ""}>{goal.homeScore}</span>
+                        -
+                        <span className={goal.side === "away" ? "scored" : ""}>{goal.awayScore}</span>
+                    </span>
+                </> : (
+                    <span className="video-title">{video.title}</span>
+                )}
+                <a href={safeUrl(video.reddit_link) ?? undefined} className="video-reddit" onClick={stop}
+                   aria-label="Open the post on Reddit" title="Open the post on Reddit">
+                    <RedditIcon/>
+                </a>
+            </div>
+            {links.length > 1 && <>
+                <button type="button" className="video-links-toggle" aria-expanded={showLinks}
+                        onClick={() => setShowLinks(!showLinks)}>
+                    <span className="video-links-handle"/>
+                    {links.length} links {showLinks ? "▴" : "▾"}
+                </button>
+                {showLinks && links.map((link, i) => (
+                    <a key={i} className="video-link" href={link.url} target="_blank" rel="noopener noreferrer">
+                        <span aria-hidden="true">▶</span>
+                        {link.title}
                     </a>
-                </div>
-            </Accordion.Header>
-            {mirrors.length > 1 && (
-                <Accordion.Body>
-                    <div className="list-group mirror-list">
-                        {mirrors.map((m, i) => <Mirror key={`mirror${index}-${i}`} mirror={m}/>)}
-                    </div>
-                </Accordion.Body>
-            )}
-        </Accordion.Item>
+                ))}
+            </>}
+        </div>
     );
 };
 

@@ -1,5 +1,4 @@
-import {useEffect, useRef, useState} from "react";
-import {Accordion} from "react-bootstrap";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {useLocation, useParams} from "react-router-dom";
 import {PuffLoader} from "react-spinners";
 import {badgePlaceholder, overrideSpinner} from "./constants";
@@ -9,6 +8,8 @@ import NotFound from "./NotFound";
 import {getMatchDetail} from "./services/goalsZone.service";
 import {TelegramPromoLink} from "./TelegramPromo";
 import type {Match} from "./types";
+import {flagFor} from "./utils/competition";
+import {sortByMinute} from "./utils/goals";
 import {convertToDateTimeStr, safeUrl} from "./utils/utils";
 import Video from "./Video";
 
@@ -59,11 +60,12 @@ const MatchPage = () => {
         return () => ro.disconnect();
     }, [matchLoaded]);
 
+    const videos = useMemo(() => sortByMinute(match?.videos ?? []), [match]);
+
     // Collect first mirror URLs (dedupe to avoid duplicate tabs)
     const getFirstMirrorUrls = (): string[] => {
-        if (!match || !match.videos) return [];
         const setUrls = new Set<string>();
-        match.videos.forEach(v => {
+        videos.forEach(v => {
             const url = safeUrl(v.mirrors?.[0]?.url);
             if (url) setUrls.add(url);
         });
@@ -89,9 +91,8 @@ const MatchPage = () => {
     const slug = useParams().slug ?? "";
     const permalinkParam = new URLSearchParams(useLocation().search).get("v");
 
-    // The video a shared ?v=<permalink> link points to: opened and scrolled to.
-    const activeIndex = match?.videos?.findIndex(v => v.simple_permalink === permalinkParam) ?? -1;
-    const activeKey = activeIndex >= 0 ? `${activeIndex}` : null;
+    // The video a shared ?v=<permalink> link points to: highlighted and scrolled to.
+    const activeIndex = videos.findIndex(v => v.simple_permalink === permalinkParam);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -127,6 +128,11 @@ const MatchPage = () => {
 
     const header = (match: Match) => (
         <>
+            {match.competition && (
+                <p className="match-competition">
+                    {flagFor(match.competition.country)} {match.competition.name}
+                </p>
+            )}
             <div className="mobile">
                 <h3 className="small-header mobile" ref={mobileHeaderRef}>
                     <a className="team-link" href={`/teams/${match.home_team.slug}`}>
@@ -186,7 +192,7 @@ const MatchPage = () => {
                         <>
                             {match && header(match)}
                             <div className="list-top-spacing"/>
-                            {match && match.videos && match.videos.length > 0 ? (
+                            {match && videos.length > 0 ? (
                                 <>
                                     <div className="mb-2">
                                         <button
@@ -200,9 +206,12 @@ const MatchPage = () => {
                                             <div className="open-all-warning">If videos did not open, your browser's pop-up blocker likely prevented them. Enable pop-ups for this site and try refreshing.</div>
                                         )}
                                     </div>
-                                    <Accordion defaultActiveKey={activeKey} flush className="fade-in">
-                                        {match.videos.map((v, i) => <Video key={`video${i}`} video={v} index={i}/>)}
-                                    </Accordion>
+                                    <div className="video-list fade-in">
+                                        {videos.map((v, i) => (
+                                            <Video key={v.simple_permalink || i} video={v} match={match} index={i}
+                                                   active={i === activeIndex}/>
+                                        ))}
+                                    </div>
                                     <TelegramPromoLink/>
                                 </>
                             ) : (

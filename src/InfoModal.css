@@ -22,3 +22,17 @@
 .info-accordion .accordion-body {
     padding: 20px;
 }
+
+.info-accordion .accordion-item,
+.info-accordion .accordion-header {
+    border: none;
+}
+
+.info-accordion .accordion-body {
+    margin: 0 0 10px 1rem;
+    border-left: 2px solid var(--gz-accent);
+}
+
+.info-accordion .accordion-item:first-child .accordion-button {
+    border-radius: var(--gz-radius-md) var(--gz-radius-md) 0 0;
+}

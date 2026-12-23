@@ -25,7 +25,7 @@ const Nav = () => {
             </a>
             <div className="d-flex align-items-center gap-2">
                 {telegramChannelUrl && (
-                    <a className="btn btn-success small-btn telegram-btn" href={telegramChannelUrl}
+                    <a className="btn small-btn nav-icon telegram-btn" href={telegramChannelUrl}
                        target="_blank" rel="noopener noreferrer"
                        title="Follow on Telegram" aria-label="Follow goals.zone on Telegram">
                         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
@@ -34,11 +34,11 @@ const Nav = () => {
                         </svg>
                     </a>
                 )}
-                <a id="teamsButton" className="btn btn-success small-btn"
+                <a id="teamsButton" className="btn small-btn nav-icon"
                    title="Teams" href="/teams">
                     <img src="/images/shield.svg" alt="teams" height="15"/>
                 </a>
-                <button id="moreButton" className="btn btn-success small-btn" title="Info"
+                <button id="moreButton" className="btn small-btn nav-icon" title="Info"
                         onClick={openInfoModalFromParent}>
                     <img src="/images/circle-info.svg" alt="info" height="15"/>
                 </button>
