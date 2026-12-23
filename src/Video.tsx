@@ -6,6 +6,20 @@ import {fullGoal} from "./utils/goals";
 import {safeUrl} from "./utils/utils";
 import "./Video.css";
 
+// Outline only, so it stays quiet next to the score.
+const RedditIcon = () => (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <ellipse cx="12" cy="14.5" rx="8" ry="5.8"/>
+        <circle cx="4.4" cy="12" r="1.9"/>
+        <circle cx="19.6" cy="12" r="1.9"/>
+        <path d="M12 8.7l1.3-5 4 .9"/>
+        <circle cx="18.8" cy="4.9" r="1.5"/>
+        <path d="M9.3 17c1.6 1.1 3.8 1.1 5.4 0"/>
+        <path d="M9 13.4h.01M15 13.4h.01" strokeWidth="2.6"/>
+    </svg>
+);
+
 interface Props {
     video: VideoType;
     match: Match;
@@ -40,21 +54,18 @@ const Video = ({video, match, index, active}: Props) => {
                         <b>{goal.scorer}</b>
                         <span>{team.name}{goal.note && ` · ${goal.note}`}</span>
                     </span>
+                    <span className="video-score">
+                        <span className={goal.side === "home" ? "scored" : ""}>{goal.homeScore}</span>
+                        -
+                        <span className={goal.side === "away" ? "scored" : ""}>{goal.awayScore}</span>
+                    </span>
                 </> : (
                     <span className="video-title">{video.title}</span>
                 )}
-                <span className="video-end">
-                    {goal && (
-                        <span className="video-score">
-                            <span className={goal.side === "home" ? "scored" : ""}>{goal.homeScore}</span>
-                            -
-                            <span className={goal.side === "away" ? "scored" : ""}>{goal.awayScore}</span>
-                        </span>
-                    )}
-                    <a href={safeUrl(video.reddit_link) ?? undefined} className="video-reddit" onClick={stop}>
-                        <img alt="reddit" src="/images/reddit_logo.png"/>
-                    </a>
-                </span>
+                <a href={safeUrl(video.reddit_link) ?? undefined} className="video-reddit" onClick={stop}
+                   aria-label="Open the post on Reddit" title="Open the post on Reddit">
+                    <RedditIcon/>
+                </a>
             </div>
             {links.length > 1 && <>
                 <button type="button" className="video-links-toggle" aria-expanded={showLinks}

@@ -16,15 +16,10 @@
 
 /* Columns: play, minute, then crest, name and score (or the title across them), reddit. */
 .video-row {
-    --play: 40px;
-    --minute: 3.2rem;
-    --crest: 30px;
-    --gap: 10px;
     display: flex;
     align-items: center;
-    gap: var(--gap);
-    padding: 0.6rem 0.75rem;
-    min-height: 62px;
+    min-height: 60px;
+    padding: 6px 0 6px 8px;
     cursor: pointer;
 }
 
@@ -33,8 +28,8 @@
 }
 
 .video-play {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     flex-shrink: 0;
     border: 0;
     border-radius: 50%;
@@ -45,16 +40,19 @@
 }
 
 .video-minute {
-    width: 3.2rem;
+    width: 2.7rem;
+    margin-left: 7px;
     flex-shrink: 0;
+    font-size: 0.9rem;
     font-weight: 700;
     color: var(--gz-accent);
     font-variant-numeric: tabular-nums;
 }
 
 .video-crest {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
+    margin: 0 8px 0 4px;
     object-fit: contain;
     flex-shrink: 0;
 }
@@ -73,21 +71,13 @@
 
 .video-who > span {
     color: var(--gz-text-secondary);
-    font-size: 0.85rem;
-}
-
-/* The score with the reddit link under it, so the name keeps the width of a phone. */
-.video-end {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4px;
-    flex-shrink: 0;
+    font-size: 0.82rem;
 }
 
 .video-title {
     flex: 1;
     min-width: 0;
+    margin-left: 4px;
     color: var(--gz-text-secondary);
     overflow-wrap: anywhere;
 }
@@ -95,13 +85,14 @@
 .video-score {
     display: flex;
     align-items: center;
-    gap: 3px;
+    gap: 2px;
+    flex-shrink: 0;
     color: var(--gz-text-secondary);
     font-variant-numeric: tabular-nums;
 }
 
 .video-score > span {
-    min-width: 1.5rem;
+    width: 22px;
     padding: 2px 0;
     text-align: center;
     border-radius: 6px;
@@ -113,17 +104,23 @@
     font-weight: 700;
 }
 
+/* A small icon in a comfortable touch area. */
 .video-reddit {
-    line-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    width: 40px;
+    min-height: 44px;
+    flex-shrink: 0;
+    color: var(--gz-text-secondary);
     opacity: 0.6;
 }
 
-.video-reddit:hover {
+.video-reddit:hover,
+.video-reddit:focus-visible {
+    color: var(--gz-accent);
     opacity: 1;
-}
-
-.video-reddit img {
-    width: 16px;
 }
 
 .video-links-toggle {
@@ -147,47 +144,26 @@
     margin-bottom: 4px;
 }
 
-/* The arrow sits under the crest and the link's title under the scorer's name. */
+/* At the row's left edge, each arrow under the play button. */
 .video-link {
     display: flex;
-    gap: 10px;
-    padding: 0.6rem 0.75rem 0.6rem calc(0.75rem + 40px + 10px + 3.2rem + 10px);
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 8px;
     color: var(--gz-text-primary);
     text-decoration: none;
 }
 
 .video-link > span {
-    width: 30px;
+    width: 38px;
     flex-shrink: 0;
     text-align: center;
     color: var(--gz-accent);
     font-size: 0.7rem;
-    align-self: center;
 }
 
 .video-link:hover {
     background: var(--gz-bg-surface-hover);
     color: var(--gz-text-primary);
-}
-
-@media (max-width: 400px) {
-    .video-row {
-        gap: 8px;
-        padding-left: 0.6rem;
-        padding-right: 0.6rem;
-    }
-
-    .video-play {
-        width: 36px;
-        height: 36px;
-    }
-
-    .video-minute {
-        width: 2.9rem;
-    }
-
-    .video-link {
-        padding-left: calc(0.6rem + 36px + 8px + 2.9rem + 8px);
-        gap: 8px;
-    }
 }
