@@ -17,8 +17,8 @@ const WeekSearch = () => (
             )}
             <Match match={match} showDate={true}/>
         </>}
-        placeholder="Search a match from the last 7 days"
-        ariaLabel="Search a match from the last 7 days"
+        placeholder="Team or competition, last 7 days"
+        ariaLabel="Team or competition, last 7 days"
     />
 );
 
