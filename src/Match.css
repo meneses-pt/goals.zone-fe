@@ -1,19 +1,54 @@
 .date-separator {
-    margin-top: 40px;
-    margin-bottom: 20px
+    margin: 24px 0 10px;
 }
 
 .date-separator h2 {
-    display: inline-block;
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--gz-accent);
-    background-color: var(--gz-accent-subtle);
-    padding: 0.375rem 1rem;
-    border-radius: 2rem;
-    border: 1px solid var(--gz-accent);
+    color: var(--gz-text-secondary);
+    margin: 0 0 0 2px;
+}
+
+.competition-card {
+    background: var(--gz-bg-surface);
+    border: 1px solid var(--gz-border);
+    border-radius: var(--gz-radius-md);
+    box-shadow: var(--gz-shadow-card);
+    overflow: hidden;
+    margin-bottom: 0.75rem;
+}
+
+.competition-header {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 0.5rem 1rem;
+    background: var(--gz-bg-elevated);
+    border-bottom: 1px solid var(--gz-border);
+    font-size: 0.875rem;
+}
+
+.competition-card .infinite-item {
+    animation: none;
+}
+
+.competition-card .list-group-item {
+    border-radius: 0 !important;
+    box-shadow: none;
+    border-width: 0 0 0 3px !important;
+}
+
+.competition-card .infinite-item + .infinite-item .list-group-item {
+    border-top-width: 1px !important;
+    border-top-style: solid;
+}
+
+.match-competition {
+    color: var(--gz-text-secondary);
+    font-size: 0.875rem;
+    margin-bottom: 6px;
 }
 
 .open-all-btn {

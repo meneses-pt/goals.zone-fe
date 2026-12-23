@@ -41,6 +41,17 @@ const convertToDateStr = (dateStr: string | null, withYear: boolean = false) => 
     return withYear ? `${dayMonth}-${pad(d.getFullYear() % 100)}` : dayMonth;
 };
 
+// "12 Dec" and "2026"
+const convertToDayMonthStr = (dateStr: string | null) => {
+    const d = parse(dateStr);
+    return d ? `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}` : "";
+};
+
+const convertToYearStr = (dateStr: string | null) => {
+    const d = parse(dateStr);
+    return d ? String(d.getFullYear()) : "";
+};
+
 // "12-Dec-2026 21:05"
 const convertToDateTimeStr = (dateStr: string | null) => {
     const d = parse(dateStr);
@@ -64,5 +75,7 @@ export {
     convertToLocalDayLongStr,
     convertToDateStr,
     convertToDateTimeStr,
+    convertToDayMonthStr,
+    convertToYearStr,
     safeUrl,
 };

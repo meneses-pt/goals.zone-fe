@@ -2,24 +2,15 @@ import {forwardRef, useEffect, useRef} from "react";
 import {badgePlaceholder} from "./constants";
 import "./Match.css";
 import type {Match as MatchType} from "./types";
-import {
-    convertToDateStr,
-    convertToLocalDayLongStr,
-    convertToLocalDayShortStr,
-    convertToLocalHourStr
-} from "./utils/utils";
+import {convertToDayMonthStr, convertToLocalHourStr, convertToYearStr} from "./utils/utils";
 
 interface Props {
     match: MatchType;
     showDate?: boolean;
     withYear?: boolean;
-    showDateSeparator?: boolean;
-    isLastOfDay?: boolean;
 }
 
-const Match = forwardRef<HTMLDivElement, Props>(({
-    match, showDate = false, withYear = false, showDateSeparator = false, isLastOfDay = false,
-}, ref) => {
+const Match = forwardRef<HTMLDivElement, Props>(({match, showDate = false, withYear = false}, ref) => {
     const homeNameRef = useRef<HTMLElement>(null);
     const awayNameRef = useRef<HTMLElement>(null);
     const resultRef = useRef<HTMLDivElement>(null);
@@ -54,22 +45,12 @@ const Match = forwardRef<HTMLDivElement, Props>(({
 
     const matchBody = (
         <>
-            {
-                showDateSeparator &&
-                <div className="date-separator">
-                    <div className="mobile">
-                        <h2 className="small-header mobile">{convertToLocalDayShortStr(match.datetime)}</h2>
-                    </div>
-                    <div className="desktop">
-                        <h2 className="small-header">{convertToLocalDayLongStr(match.datetime)}</h2>
-                    </div>
-                </div>
-            }
             <div className="mobile">
-                <a className={`list-group-item list-group-item-action list-group-flex${showDateSeparator ? " match-first" : ""}${isLastOfDay ? " match-last" : ""}`} href={`/${match.slug}`}>
+                <a className="list-group-item list-group-item-action list-group-flex" href={`/${match.slug}`}>
                     <div className="list-hour-mobile">
                         {showDate && <>
-                            <span className="no-wrap">{convertToDateStr(match.datetime, withYear)}</span><br/>
+                            <span className="no-wrap">{convertToDayMonthStr(match.datetime)}</span><br/>
+                            {withYear && <><span className="small-text light-text">{convertToYearStr(match.datetime)}</span><br/></>}
                         </>}
                         <span className={`${showDate ? "small-text light-text" : ""}`}>
                             {convertToLocalHourStr(match.datetime)}
@@ -84,8 +65,8 @@ const Match = forwardRef<HTMLDivElement, Props>(({
                                 width="30"
                                 height="30"
                             />
-                            <span className="list-score">{match.home_team_score ?? "-"}</span>
                             <b ref={homeNameRef} className="mobile-team-name">{match.home_team.name}</b>
+                            <span className="list-score">{match.home_team_score ?? "-"}</span>
                         </div>
                         <div className="mobile-team-row">
                             <img
@@ -95,17 +76,18 @@ const Match = forwardRef<HTMLDivElement, Props>(({
                                 width="30"
                                 height="30"
                             />
-                            <span className="list-score">{match.away_team_score ?? "-"}</span>
                             <b ref={awayNameRef} className="mobile-team-name">{match.away_team.name}</b>
+                            <span className="list-score">{match.away_team_score ?? "-"}</span>
                         </div>
                     </div>
                 </a>
             </div>
             <div className="desktop">
-                <a className={`list-group-item list-group-item-action list-match-row${showDateSeparator ? " match-first" : ""}${isLastOfDay ? " match-last" : ""}`} href={`/${match.slug}`}>
+                <a className="list-group-item list-group-item-action list-match-row" href={`/${match.slug}`}>
                     <div className={`list-hour-desktop ${showDate ? "show-date" : ""}`}>
                         {showDate && <>
-                            <span className="no-wrap">{convertToDateStr(match.datetime, withYear)}</span><br/>
+                            <span className="no-wrap">{convertToDayMonthStr(match.datetime)}</span><br/>
+                            {withYear && <><span className="small-text light-text">{convertToYearStr(match.datetime)}</span><br/></>}
                         </>}
                         <span className={`${showDate ? "small-text light-text" : ""}`}>
                             {convertToLocalHourStr(match.datetime)}

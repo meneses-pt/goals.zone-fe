@@ -34,8 +34,29 @@
     border-color: var(--gz-border);
 }
 
-[data-theme="light"] .navbar .btn-success img {
-    filter: brightness(0) invert(1);
+.nav-icon.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    border: 1px solid transparent;
+    color: var(--gz-text-secondary);
+}
+
+.nav-icon.btn:hover,
+.nav-icon.btn:focus-visible {
+    background-color: var(--gz-accent-subtle);
+    border-color: var(--gz-accent);
+    color: var(--gz-accent);
+}
+
+.nav-icon img {
+    opacity: 0.65;
+}
+
+[data-theme="light"] .nav-icon img {
+    filter: brightness(0);
+    opacity: 0.55;
 }
 
 .telegram-btn {
@@ -43,7 +64,6 @@
     align-items: center;
     justify-content: center;
     align-self: stretch;
-    color: #fff;
 }
 
 .telegram-btn svg {
