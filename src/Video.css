@@ -16,6 +16,7 @@
 
 /* Columns: play, minute, then crest, name and score (or the title across them), reddit. */
 .video-row {
+    position: relative;
     display: flex;
     align-items: center;
     min-height: 60px;
@@ -104,8 +105,16 @@
     font-weight: 700;
 }
 
-/* A small icon in a comfortable touch area. */
+/* A real link over the whole row, for the videos that open their Reddit post. */
+.video-cover {
+    position: absolute;
+    inset: 0;
+}
+
+/* A small icon in a comfortable touch area, above the cover. */
 .video-reddit {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
