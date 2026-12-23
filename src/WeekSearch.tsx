@@ -11,7 +11,7 @@ const WeekSearch = () => (
             {match.competition && (
                 <p className="match-competition">
                     <CompetitionMark competition={match.competition}/>
-                    {match.competition.name}
+                    <b>{match.competition.name}</b>
                     <span className="light-text">{match.competition.country}</span>
                 </p>
             )}
