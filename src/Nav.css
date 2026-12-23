@@ -1,4 +1,5 @@
 .navbar {
+    flex-wrap: nowrap;
     padding: 16px;
     font-weight: 500;
     line-height: 1.15;
@@ -74,10 +75,9 @@
     margin-left: 16px;
 }
 
-/* Five buttons plus the brand don't fit a phone-width nav bar at 45px each. */
-@media (max-width: 420px) {
+/* The brand and five 45px buttons need 450px, more than the widest phones (440px). */
+@media (max-width: 480px) {
     .navbar {
-        flex-wrap: nowrap;
         padding-left: 12px;
         padding-right: 12px;
     }
@@ -96,11 +96,18 @@
 
     .navbar .small-btn,
     .navbar .theme-toggle.btn.small-btn {
+        width: 38px;
+    }
+}
+
+@media (max-width: 420px) {
+    .navbar .small-btn,
+    .navbar .theme-toggle.btn.small-btn {
         width: 34px;
     }
 }
 
-@media (max-width: 340px) {
+@media (max-width: 365px) {
     .navbar {
         padding-left: 8px;
         padding-right: 8px;
