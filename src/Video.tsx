@@ -1,9 +1,11 @@
-import {useState} from "react";
+import {useCallback, useState} from "react";
 import type {MouseEvent} from "react";
 import {badgePlaceholder} from "./constants";
 import type {Match, Video as VideoType} from "./types";
 import {fullGoal} from "./utils/goals";
+import {hostedOnReddit, redditPlaylist} from "./utils/reddit";
 import {safeUrl} from "./utils/utils";
+import VideoPlayer from "./VideoPlayer";
 import "./Video.css";
 
 // Outline only, so it stays quiet next to the score.
@@ -20,10 +22,6 @@ const RedditIcon = () => (
     </svg>
 );
 
-// Reddit refuses these in many mobile browsers ("blocked by network security"), while a tapped
-// link to the post opens in the Reddit app.
-const hostedOnReddit = (url: string) => /^(v\.redd\.it|(www\.)?reddit\.com)$/.test(new URL(url).hostname);
-
 interface Props {
     video: VideoType;
     match: Match;
@@ -36,17 +34,22 @@ const Video = ({video, match, index, active}: Props) => {
     const links = (video.mirrors ?? []).flatMap(m => {
         const url = safeUrl(m.url);
         if (!url) return [];
-        const toPost = post !== null && hostedOnReddit(url);
-        return [{url: toPost ? post : url, toPost, title: m.title ?? "Mirror"}];
+        // Videos on v.redd.it play here; other Reddit links go to the post.
+        const playlist = redditPlaylist(url);
+        const toPost = !playlist && post !== null && hostedOnReddit(url);
+        return [{url: toPost ? post : url, toPost, playlist, title: m.title ?? "Mirror"}];
     });
     const firstIsPost = links[0]?.toPost ?? false;
     const [showLinks, setShowLinks] = useState(active);
+    const [playing, setPlaying] = useState<string | null>(null);
+    const closePlayer = useCallback(() => setPlaying(null), []);
     const goal = fullGoal(video, match);
     const team = goal?.side === "away" ? match.away_team : match.home_team;
 
     const openFirst = () => {
         // A post is opened by the anchor over the row: only a real tap on a link reaches the app.
-        if (links[0] && !firstIsPost) window.open(links[0].url, "_blank", "noopener,noreferrer");
+        if (links[0]?.playlist) setPlaying(links[0].playlist);
+        else if (links[0] && !firstIsPost) window.open(links[0].url, "_blank", "noopener,noreferrer");
     };
     const stop = (e: MouseEvent) => e.stopPropagation();
 
@@ -85,7 +88,12 @@ const Video = ({video, match, index, active}: Props) => {
                     <span className="video-links-handle"/>
                     {links.length} links {showLinks ? "▴" : "▾"}
                 </button>
-                {showLinks && links.map((link, i) => (
+                {showLinks && links.map((link, i) => link.playlist ? (
+                    <button key={i} type="button" className="video-link" onClick={() => setPlaying(link.playlist)}>
+                        <span aria-hidden="true">▶</span>
+                        {link.title}
+                    </button>
+                ) : (
                     <a key={i} className="video-link" href={link.url} rel="noopener noreferrer"
                        target={link.toPost ? undefined : "_blank"}>
                         <span aria-hidden="true">▶</span>
@@ -93,6 +101,7 @@ const Video = ({video, match, index, active}: Props) => {
                     </a>
                 ))}
             </>}
+            {playing && <VideoPlayer src={playing} post={post} title={video.title} onClose={closePlayer}/>}
         </div>
     );
 };
