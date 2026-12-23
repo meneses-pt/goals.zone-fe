@@ -20,6 +20,10 @@ const RedditIcon = () => (
     </svg>
 );
 
+// Reddit refuses these in many mobile browsers ("blocked by network security"), while a tapped
+// link to the post opens in the Reddit app.
+const hostedOnReddit = (url: string) => /^(v\.redd\.it|(www\.)?reddit\.com)$/.test(new URL(url).hostname);
+
 interface Props {
     video: VideoType;
     match: Match;
@@ -28,16 +32,21 @@ interface Props {
 }
 
 const Video = ({video, match, index, active}: Props) => {
+    const post = safeUrl(video.reddit_link);
     const links = (video.mirrors ?? []).flatMap(m => {
         const url = safeUrl(m.url);
-        return url ? [{url, title: m.title ?? "Mirror"}] : [];
+        if (!url) return [];
+        const toPost = post !== null && hostedOnReddit(url);
+        return [{url: toPost ? post : url, toPost, title: m.title ?? "Mirror"}];
     });
+    const firstIsPost = links[0]?.toPost ?? false;
     const [showLinks, setShowLinks] = useState(active);
     const goal = fullGoal(video, match);
     const team = goal?.side === "away" ? match.away_team : match.home_team;
 
     const openFirst = () => {
-        if (links[0]) window.open(links[0].url, "_blank", "noopener,noreferrer");
+        // A post is opened by the anchor over the row: only a real tap on a link reaches the app.
+        if (links[0] && !firstIsPost) window.open(links[0].url, "_blank", "noopener,noreferrer");
     };
     const stop = (e: MouseEvent) => e.stopPropagation();
 
@@ -45,7 +54,10 @@ const Video = ({video, match, index, active}: Props) => {
         <div id={`video${index}`} className={`video${active ? " video-active" : ""}`}
              data-permalink={video.simple_permalink}>
             <div className={`video-row${goal ? " video-goal" : ""}`} onClick={openFirst}>
-                <button type="button" className="video-play" aria-label={`Play ${video.title}`}
+                {firstIsPost && <a href={links[0].url} className="video-cover" aria-label={`Play ${video.title}`}
+                                   title={video.title}/>}
+                <button type="button" className="video-play" tabIndex={firstIsPost ? -1 : undefined}
+                        aria-label={`Play ${video.title}`}
                         title={video.title}>▶</button>
                 <span className="video-minute">{video.minute ? `${video.minute}'` : ""}</span>
                 {goal ? <>
@@ -74,7 +86,8 @@ const Video = ({video, match, index, active}: Props) => {
                     {links.length} links {showLinks ? "▴" : "▾"}
                 </button>
                 {showLinks && links.map((link, i) => (
-                    <a key={i} className="video-link" href={link.url} target="_blank" rel="noopener noreferrer">
+                    <a key={i} className="video-link" href={link.url} rel="noopener noreferrer"
+                       target={link.toPost ? undefined : "_blank"}>
                         <span aria-hidden="true">▶</span>
                         {link.title}
                     </a>
