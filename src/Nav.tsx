@@ -1,5 +1,7 @@
 import {useState} from "react";
+import {useLocation} from "react-router-dom";
 import InfoModal from "./InfoModal";
+import {useMatchesView} from "./MatchesViewContext";
 import {useTheme} from "./ThemeContext";
 import {telegramChannelUrl} from "./constants";
 import "./Nav.css";
@@ -7,6 +9,10 @@ import "./Nav.css";
 const Nav = () => {
     const [infoModalIsOpen, setInfoModalIsOpen] = useState(false);
     const {theme, toggleTheme} = useTheme();
+    const {view, toggleView} = useMatchesView();
+    // Only the home page has two ways of listing matches.
+    const isHome = useLocation().pathname === "/";
+    const viewLabel = view === "competition" ? "Show matches by time" : "Group matches by competition";
 
     function openInfoModalFromParent() {
         setInfoModalIsOpen(true);
@@ -21,7 +27,7 @@ const Nav = () => {
             <a className="navbar-brand" href={"/"}>
                 <img src="/images/original_icon_w200.png" width="40" height="28"
                      className="d-inline-block align-top"
-                     alt=""/>&nbsp;&nbsp;&nbsp;&nbsp;goals.zone
+                     alt=""/><span className="brand-name">goals.zone</span>
             </a>
             <div className="d-flex align-items-center gap-2">
                 {telegramChannelUrl && (
@@ -42,6 +48,22 @@ const Nav = () => {
                         onClick={openInfoModalFromParent}>
                     <img src="/images/circle-info.svg" alt="info" height="15"/>
                 </button>
+                {isHome && (
+                    <button className="btn small-btn theme-toggle" onClick={toggleView}
+                            aria-label={viewLabel} title={viewLabel}>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                             aria-hidden="true">
+                            {view === "competition" ? <>
+                                <circle cx="12" cy="12" r="10"/>
+                                <polyline points="12 6 12 12 16 14"/>
+                            </> : <>
+                                <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/>
+                                <path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>
+                            </>}
+                        </svg>
+                    </button>
+                )}
                 <button
                     className="btn small-btn theme-toggle"
                     onClick={toggleTheme}
