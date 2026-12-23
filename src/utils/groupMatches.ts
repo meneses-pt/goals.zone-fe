@@ -27,6 +27,8 @@ export const groupByDayAndCompetition = (matches: Match[]): Day[] => {
         const key = competitionKey(match.competition);
         let group = day.competitions.get(key);
         if (!group) day.competitions.set(key, group = {key, competition: match.competition ?? null, matches: []});
+        // Stages of one competition can differ: any of them with a logo gives the header its logo.
+        if (!group.competition?.logo_file && match.competition?.logo_file) group.competition = match.competition;
         group.matches.push(match);
     });
     return Array.from(days, ([key, day]) => ({

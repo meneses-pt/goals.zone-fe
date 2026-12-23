@@ -29,6 +29,7 @@ export interface Competition {
     name: string;
     country: string | null;
     flag: string | null;
+    logo_file?: string | null;
 }
 
 export interface Team {
