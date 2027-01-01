@@ -1,8 +1,10 @@
 name: Dependabot auto-merge
 
-# Merges a Dependabot PR on its own when every update in it is a patch release and every check
-# on its last commit passed, then starts the deploy. Anything else (a minor or major, a security
-# fix that needs one, a commit by a person, a red or pending check) is left for a person.
+# Merges a Dependabot PR on its own when every update in it is a patch or a minor release and
+# every check on its last commit passed, then starts the deploy. Left for a person: a major, a
+# minor of a 0.x package (it may break things), any release of a package in HOLD_PACKAGES, an
+# update Dependabot gives no type for (some security fixes), a commit by a person, a red or
+# pending check. One such update holds back the whole grouped PR.
 #
 # Why workflow_run and not GitHub's native auto-merge: a merge made with the Actions token does
 # not trigger `push` workflows, so the deploy would never run. This workflow merges itself and
@@ -38,8 +40,11 @@ jobs:
       PR: ${{ github.event.workflow_run.pull_requests[0].number }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      # Packages the PR checks cannot vouch for: any release of them is left for a person.
+      # Space-separated name patterns (lower case, "-" for "_"), empty for none.
+      HOLD_PACKAGES: ""
     steps:
-      - name: Merge if patch-only and green, then deploy
+      - name: Merge if patch or minor and green, then deploy
         run: |
           set -euo pipefail
           if [ -z "$PR" ]; then echo "No pull request on this run."; exit 0; fi
@@ -56,11 +61,33 @@ jobs:
           if [ "$(jq -r '[.[].author.login] | unique | join(",")' <<<"$commits")" != "dependabot[bot]" ]; then
             echo "PR #$PR has commits by someone else: left for a person."; exit 0
           fi
-          types=$(jq -r '.[].commit.message' <<<"$commits" \
-            | { grep -oE 'update-type: version-update:semver-[a-z]+' || true; } | sort -u | tr '\n' ' ')
-          if [ "$types" != "update-type: version-update:semver-patch " ]; then
-            echo "PR #$PR is not patch-only (${types:-no update-type found}): left for a person."; exit 0
-          fi
+          # One "name version update-type" line per entry of the commits' updated-dependencies.
+          updates=$(jq -r '.[].commit.message' <<<"$commits" | awk '
+            function flush() { if (name != "") print name, (version == "" ? "-" : version), (type == "" ? "-" : type); name = version = type = "" }
+            { gsub(/["\047\r]/, "") }
+            /^- dependency-name: / { flush(); name = $3 }
+            /^  dependency-version: / { version = $2 }
+            /^  update-type: / { type = $2 }
+            /^\.\.\./ { flush() }
+            END { flush() }')
+          if [ -z "$updates" ]; then echo "PR #$PR lists no updated dependencies: left for a person."; exit 0; fi
+          echo "$updates"
+          set -f  # the patterns in HOLD_PACKAGES are not file names
+          while read -r name version type; do
+            plain=$(tr 'A-Z_' 'a-z-' <<<"${name%%[*}")
+            for pattern in $HOLD_PACKAGES; do
+              if [[ "$plain" == $pattern ]]; then echo "PR #$PR updates $name, held for a person."; exit 0; fi
+            done
+            case "$type" in
+              version-update:semver-patch) ;;
+              version-update:semver-minor)
+                if [[ "$version" == - || "$version" =~ ^v?0\. ]]; then
+                  echo "PR #$PR has a minor of $name $version (0.x or unknown): left for a person."; exit 0
+                fi ;;
+              *) echo "PR #$PR updates $name ($type), not a patch or minor: left for a person."; exit 0 ;;
+            esac
+          done <<<"$updates"
+          set +f
 
           checks=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" \
             --jq '.check_runs[] | "\(.status) \(.conclusion) \(.name)"')
