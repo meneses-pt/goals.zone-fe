@@ -30,7 +30,8 @@ PR, the workflow checks that every update in it is a patch or a minor (from the 
 `updated-dependencies` trailer), that every commit is Dependabot's, that every check on the head
 commit passed, and that it is not inside a busy window; then it squash-merges and starts `deploy.yml`
 with `workflow_dispatch`, because a merge made with the Actions token does not trigger `push`. Left
-for a person: a major, a minor of a 0.x package (e.g. `react-spinners`), an update Dependabot gives
+for a person: a major, a minor of a 0.x package (e.g. `react-spinners`), any release of the
+`appleboy/*` actions (`HOLD_PACKAGES`: they only run at deploy), an update Dependabot gives
 no type for (some security fixes), a PR someone pushed to, or a red check. One such update holds back
 the whole grouped PR. Updates run at 10:00 Lisbon time, away from the busy windows.
 
